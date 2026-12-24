@@ -1,11 +1,26 @@
+
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
+import { getCurrentTabs } from './services/tabService'
+import type { SavedTab } from './types/workspace'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [currentTabs, setCurrentTabs] = useState<SavedTab[]>([])
+  const [status, setStatus] = useState('')
+
+  async function handleReadTabs() {
+    try {
+      setStatus('Reading current tabs...')
+
+      const tabs = await getCurrentTabs()
+
+      setCurrentTabs(tabs)
+      setStatus(`Successfully read ${tabs.length} tabs.`)
+    } catch (error) {
+      console.error('Failed to read current tabs:', error)
+      setStatus('Unable to read tabs. Please try again.')
+    }
+  }
 
   return (
     <main className="app-container">
@@ -24,21 +39,39 @@ function App() {
       {/* Save Workspace */}
       <section className="save-section">
         <div>
-          <h1>Your worksapce, organized.</h1>
+          <h1>Your workspace, organized.</h1>
           <p>Save your tabs and pick up where you left off.</p>
         </div>
-        
-        <button className="save-button">
-          + Save Current Tabs
-        </button>        
+
+        <button className="save-button" onClick={handleReadTabs}>
+          + Test Current Tabs
+        </button>
+
+        {status && <p>{status}</p>}
       </section>
+
+      {/* Current Tabs Test Results */}
+      {currentTabs.length > 0 && (
+        <section className="tabs-result-section">
+          <h2>Current Browser Tabs</h2>
+
+          <ul>
+            {currentTabs.map((tab, index) => (
+              <li key={`${tab.url}-${index}`}>
+                <strong>{tab.title}</strong>
+                <p>{tab.url}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Search */}
       <section className="search-section">
         <input
-         type="text"
-         placeholder="Search workspace..."
-         aria-label="Search Workspace"
+          type="text"
+          placeholder="Search workspace..."
+          aria-label="Search Workspace"
         />
       </section>
 
