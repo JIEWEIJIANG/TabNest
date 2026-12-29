@@ -24,3 +24,16 @@ export async function saveWorkspace(
     [STORAGE_KEY]: updatedWorkspaces,
   })
 }
+
+export async function deleteWorkspace(id: string): Promise<void> {
+  const workspaces = await getWorkspaces()
+
+  const updatedWorkspaces = workspaces.filter(
+    (workspace) => workspace.id !== id
+  )
+
+  await chrome.storage.local.set({
+    [STORAGE_KEY]: updatedWorkspaces,
+  })
+}
+

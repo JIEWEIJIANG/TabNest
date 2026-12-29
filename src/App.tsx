@@ -6,6 +6,7 @@ import { getCurrentTabs } from './services/tabService'
 import {
   getWorkspaces,
   saveWorkspace,
+  deleteWorkspace,
 } from './services/workspaceService'
 
 import type { Workspace } from './types/workspace'
@@ -63,6 +64,28 @@ function App() {
       setStatus('Unable to save workspace. Please try again.')
     }
   }
+
+  async function handleDeleteWorkspace(id: string) {
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this workspace?'
+  )
+
+  if (!confirmed) {
+    return
+  }
+
+  try {
+    await deleteWorkspace(id)
+
+    const updatedWorkspaces = await getWorkspaces()
+    setWorkspaces(updatedWorkspaces)
+
+    setStatus('Workspace deleted successfully.')
+  } catch (error) {
+    console.error('Failed to delete workspace:', error)
+    setStatus('Unable to delete workspace. Please try again.')
+  }
+}
 
   return (
     <main className="app-container">
@@ -155,8 +178,18 @@ function App() {
           <div className="workspace-list">
             {workspaces.map((workspace) => (
               <div className="workspace-card" key={workspace.id}>
-                <h3>{workspace.name}</h3>
-                <p>{workspace.tabs.length} tabs</p>
+                <div>
+                  <h3>{workspace.name}</h3>
+                  <p>{workspace.tabs.length} tabs</p>
+                </div>
+
+                <button
+                  className="delete-button"
+                  onClick={() => handleDeleteWorkspace(workspace.id)}
+                  aria-label={`Delete ${workspace.name}`}
+                >
+                  Delete
+                </button>
               </div>
             ))}
           </div>
