@@ -1,24 +1,66 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+
 import { getCurrentTabs } from './services/tabService'
-import type { SavedTab } from './types/workspace'
+import {
+  getWorkspaces,
+  saveWorkspace,
+} from './services/workspaceService'
+
+import type { Workspace } from './types/workspace'
 
 function App() {
-  const [currentTabs, setCurrentTabs] = useState<SavedTab[]>([])
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([])
+  const [workspaceName, setWorkspaceName] = useState('')
+  const [isNaming, setIsNaming] = useState(false)
   const [status, setStatus] = useState('')
 
-  async function handleReadTabs() {
+  useEffect(() => {
+    async function loadWorkspaces() {
+      try {
+        const savedWorkspaces = await getWorkspaces()
+        setWorkspaces(savedWorkspaces)
+      } catch (error) {
+        console.error('Failed to load workspaces:', error)
+        setStatus('Unable to load workspaces.')
+      }
+    }
+
+    loadWorkspaces()
+  }, [])
+
+  async function handleSaveWorkspace() {
+    const name = workspaceName.trim()
+
+    if (!name) {
+      setStatus('Please enter a workspace name.')
+      return
+    }
+
     try {
-      setStatus('Reading current tabs...')
+      setStatus('Saving workspace...')
 
       const tabs = await getCurrentTabs()
 
-      setCurrentTabs(tabs)
-      setStatus(`Successfully read ${tabs.length} tabs.`)
+      const newWorkspace: Workspace = {
+        id: crypto.randomUUID(),
+        name,
+        createdAt: new Date().toISOString(),
+        tabs,
+      }
+
+      await saveWorkspace(newWorkspace)
+
+      const updatedWorkspaces = await getWorkspaces()
+      setWorkspaces(updatedWorkspaces)
+
+      setWorkspaceName('')
+      setIsNaming(false)
+      setStatus(`Workspace "${name}" saved successfully.`)
     } catch (error) {
-      console.error('Failed to read current tabs:', error)
-      setStatus('Unable to read tabs. Please try again.')
+      console.error('Failed to save workspace:', error)
+      setStatus('Unable to save workspace. Please try again.')
     }
   }
 
@@ -43,28 +85,47 @@ function App() {
           <p>Save your tabs and pick up where you left off.</p>
         </div>
 
-        <button className="save-button" onClick={handleReadTabs}>
-          + Test Current Tabs
-        </button>
+        {!isNaming ? (
+          <button
+            className="save-button"
+            onClick={() => {
+              setIsNaming(true)
+              setStatus('')
+            }}
+          >
+            + Save Current Tabs
+          </button>
+        ) : (
+          <div>
+            <input
+              type="text"
+              placeholder="Enter workspace name..."
+              value={workspaceName}
+              onChange={(event) => setWorkspaceName(event.target.value)}
+              maxLength={50}
+            />
+
+            <button
+              className="save-button"
+              onClick={handleSaveWorkspace}
+            >
+              Save Workspace
+            </button>
+
+            <button
+              onClick={() => {
+                setIsNaming(false)
+                setWorkspaceName('')
+                setStatus('')
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
 
         {status && <p>{status}</p>}
       </section>
-
-      {/* Current Tabs Test Results */}
-      {currentTabs.length > 0 && (
-        <section className="tabs-result-section">
-          <h2>Current Browser Tabs</h2>
-
-          <ul>
-            {currentTabs.map((tab, index) => (
-              <li key={`${tab.url}-${index}`}>
-                <strong>{tab.title}</strong>
-                <p>{tab.url}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {/* Search */}
       <section className="search-section">
@@ -79,16 +140,27 @@ function App() {
       <section className="workspace-section">
         <div className="section-heading">
           <h2>Your Workspaces</h2>
-          <span>0 Workspaces</span>
+          <span>{workspaces.length} Workspaces</span>
         </div>
 
-        <div className="empty-state">
-          <div className="empty-icon">▤</div>
-          <h3>No workspaces yet</h3>
-          <p>
-            Save your current tabs to create your first workspace.
-          </p>
-        </div>
+        {workspaces.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-icon">▤</div>
+            <h3>No workspaces yet</h3>
+            <p>
+              Save your current tabs to create your first workspace.
+            </p>
+          </div>
+        ) : (
+          <div className="workspace-list">
+            {workspaces.map((workspace) => (
+              <div className="workspace-card" key={workspace.id}>
+                <h3>{workspace.name}</h3>
+                <p>{workspace.tabs.length} tabs</p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Footer */}
