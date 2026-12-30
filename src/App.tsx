@@ -13,6 +13,7 @@ import type { Workspace } from './types/workspace'
 
 function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
+  const [searchQuery, setSearchQuery] = useState('')
   const [workspaceName, setWorkspaceName] = useState('')
   const [isNaming, setIsNaming] = useState(false)
   const [status, setStatus] = useState('')
@@ -87,6 +88,12 @@ function App() {
   }
 }
 
+const filteredWorkspaces = workspaces.filter((workspace) =>
+  workspace.name
+    .toLowerCase()
+    .includes(searchQuery.trim().toLowerCase())
+)
+
   return (
     <main className="app-container">
       {/* Header */}
@@ -156,6 +163,8 @@ function App() {
           type="text"
           placeholder="Search workspace..."
           aria-label="Search Workspace"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
         />
       </section>
 
@@ -174,25 +183,30 @@ function App() {
               Save your current tabs to create your first workspace.
             </p>
           </div>
+        ) : filteredWorkspaces.length === 0 ? (
+          <div className="empty-state">
+            <h3>No matching workspaces</h3>
+            <p>Try another workspace name.</p>
+          </div>
         ) : (
           <div className="workspace-list">
-            {workspaces.map((workspace) => (
+            {filteredWorkspaces.map((workspace) => (
               <div className="workspace-card" key={workspace.id}>
                 <div>
                   <h3>{workspace.name}</h3>
                   <p>{workspace.tabs.length} tabs</p>
                 </div>
 
-                <button
-                  className="delete-button"
-                  onClick={() => handleDeleteWorkspace(workspace.id)}
-                  aria-label={`Delete ${workspace.name}`}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
+              <button
+                className="delete-button"
+                onClick={() => handleDeleteWorkspace(workspace.id)}
+                aria-label={`Delete ${workspace.name}`}
+              >
+              Delete
+              </button>
+            </div>
+          ))}
+        </div>
         )}
       </section>
 
